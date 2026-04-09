@@ -21,11 +21,13 @@ const ProductCard = ({ producto, onAddToCart }) => {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 border-2 border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col">
+    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-md border-2 border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col">
       <img 
         src={producto.imagen} 
         alt={producto.nombre} 
-        className="w-full h-44 object-cover"
+        loading="lazy"
+        decoding="async"
+        className="w-full h-44 object-cover bg-gray-200 dark:bg-gray-800"
       />
       
       <div className="p-5 flex flex-col flex-1">

@@ -96,7 +96,7 @@ const CartModal = ({ isOpen, onClose, cart, setCart }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex justify-center items-center p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 bg-black/80 z-50 flex justify-center items-center p-4">
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh] border border-gray-200 dark:border-gray-700 transition-all duration-300">
         
         {/* ENCABEZADO DINÁMICO */}

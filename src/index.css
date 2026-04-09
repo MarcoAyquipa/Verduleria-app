@@ -1,0 +1,22 @@
+/* 1. Importación base de Tailwind v4 */
+@import "tailwindcss";
+
+/* 2. Configuración para que el modo oscuro funcione con nuestro botón (clase .dark) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* 3. Animación personalizada para el Toast (notificación) */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.3s ease-out forwards;
+}
+

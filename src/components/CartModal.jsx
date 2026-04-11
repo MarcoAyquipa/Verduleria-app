@@ -1,11 +1,58 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
-const CartModal = ({ isOpen, onClose, cart, setCart }) => {
+// Función para determinar el empleado según la hora actual
+const obtenerEmpleadoPorHora = (lista) => {
+  const ahora = new Date();
+  const minutosHoy = ahora.getHours() * 60 + ahora.getMinutes();
+
+  // Definimos los rangos en minutos totales del día
+  const inicioM = 9 * 60 + 30; // 09:30 -> 570 min
+  const finM = 13 * 60;        // 13:00 -> 780 min
+  
+  const inicioT = 17 * 60;     // 17:00 -> 1020 min
+  const finT = 20 * 60 + 30;   // 20:30 -> 1230 min
+  const mitadT = 18 * 60 + 45; // 18:45 (Corte para repartir entre Marco y Vicente)
+
+  // LÓGICA DE ASIGNACIÓN
+  // 1. Mañana (Fernando)
+  if (minutosHoy >= inicioM && minutosHoy < finM) return lista[0].numero;
+
+  // 2. Tarde - Primera mitad (Marco)
+  if (minutosHoy >= inicioT && minutosHoy < mitadT) return lista[1].numero;
+
+  // 3. Tarde - Segunda mitad (Vicente)
+  if (minutosHoy >= mitadT && minutosHoy < finT) return lista[2].numero;
+
+  // 4. Si está cerrado, dejamos por defecto al del primer turno o al que prefieras
+  return lista[0].numero; 
+};
+
+const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
   const [cliente, setCliente] = useState({ nombre: '', direccion: '' });
   const [metodoPago, setMetodoPago] = useState('Efectivo');
-  
+  // NUEVO ESTADO: Controla si es envío o retiro
+  const [tipoEntrega, setTipoEntrega] = useState('Envio');
   // NUEVO ESTADO: Controla si estamos viendo el carrito (paso 1) o la confirmación final (paso 2)
   const [pasoConfirmacion, setPasoConfirmacion] = useState(false);
+  
+ // MAGIA: Usamos los empleados del Excel. 
+  // Si por alguna razón el Excel tarda en cargar o se borró, usamos un "salvavidas" por defecto.
+  const sucursales = empleadosData && empleadosData.length >= 3 ? empleadosData : [
+    { id: '1', nombre: '👨Fernando (Turno Mañana)', numero: '543413928191' },
+    { id: '2', nombre: '👨Marco (Turno Tarde)', numero: '543413857669' },
+    { id: '3', nombre: '👨Vicente (Turno Tarde)', numero: '543416520728' }
+  ];
+
+  // MAGIA: El estado inicial ahora se calcula solo al abrir el carrito
+  const [contactoSeleccionado, setContactoSeleccionado] = useState(() => 
+    obtenerEmpleadoPorHora(sucursales)
+  );
+
+  useEffect(() => {
+    if (isOpen) {
+      setContactoSeleccionado(obtenerEmpleadoPorHora(sucursales));
+    }
+  }, [isOpen, sucursales]); // Escucha la variable isOpen
 
   // Cuando el modal se cierra, nos aseguramos de volver al paso 1 para la próxima vez
   const handleClose = () => {
@@ -15,9 +62,25 @@ const CartModal = ({ isOpen, onClose, cart, setCart }) => {
 
   if (!isOpen) return null;
 
+  // 1. Calculamos el subtotal general de todo el carrito
   const subtotal = cart.reduce((acc, item) => acc + (item.precio * item.quantity), 0);
-  const aplicaDescuento = metodoPago === 'Efectivo' && subtotal > 12000;
-  const montoDescuento = aplicaDescuento ? subtotal * 0.10 : 0;
+  
+  // 2. Sumamos solo la plata de los productos que SÍ aceptan descuento (todo lo que NO diga "maple")
+  const subtotalEligible = cart.reduce((acc, item) => {
+    if (!item.nombre.toLowerCase().includes('maple')) {
+      return acc + (item.precio * item.quantity);
+    }
+    return acc;
+  }, 0);
+
+  // 3. Verificamos si cumple la meta ($12.000 en efectivo)
+  const cumpleMeta = metodoPago === 'Efectivo' && subtotal > 12000;
+  
+  // 4. Calculamos el 10% SOLO sobre la bolsa elegible
+  const montoDescuento = cumpleMeta ? subtotalEligible * 0.10 : 0;
+  
+  // 5. El descuento solo "aplica" visualmente si logramos descontar más de $0
+  const aplicaDescuento = montoDescuento > 0;
   const totalFinal = subtotal - montoDescuento;
 
   const handleInputChange = (e) => {
@@ -44,29 +107,39 @@ const CartModal = ({ isOpen, onClose, cart, setCart }) => {
     }
 
     mensaje += `💰 *TOTAL A PAGAR: $${totalFinal.toFixed(2)}*\n`;
-    mensaje += `📍 *Dirección de envío:* ${cliente.direccion}\n\n`;
+    
+    if (tipoEntrega === 'Envio') {
+      mensaje += `📍 *Dirección de envío:* ${cliente.direccion}\n\n`;
+    } else {
+      mensaje += `🏬 *Método de entrega:* Paso a retirarlo por el local.\n\n`;
+    }
+
     mensaje += "¿Me confirman si toman el pedido? ¡Gracias!";
     
     return mensaje;
   };
 
   const handleAvanzarConfirmacion = () => {
-    if (!cliente.nombre.trim() || !cliente.direccion.trim()) {
-      alert("Por favor, ingresá tu nombre y dirección para poder enviar el pedido.");
+    if (!cliente.nombre.trim()) {
+      alert("Por favor, ingresá tu nombre para poder enviar el pedido.");
       return;
     }
-    // Si los datos están bien, pasamos a la pantalla de confirmación
+    // Solo pedimos dirección obligatoria si eligió "Envío"
+    if (tipoEntrega === 'Envio' && !cliente.direccion.trim()) {
+      alert("Por favor, ingresá tu dirección para el envío.");
+      return;
+    }
     setPasoConfirmacion(true);
   };
 
   const handleCheckoutWhatsAppFinal = () => {
-    const numeroVerduleria = "5493413857669"; // Cambiar por tu número real
     const mensaje = generarMensajeWhatsApp();
     
     // Opcional: Vaciar el carrito después de enviar
     setCart([]);
     
-    const url = `https://wa.me/${numeroVerduleria}?text=${encodeURIComponent(mensaje)}`;
+    // MAGIA: Ahora usamos la variable 'contactoSeleccionado' en lugar del número fijo
+    const url = `https://wa.me/${contactoSeleccionado}?text=${encodeURIComponent(mensaje)}`;
     window.open(url, '_blank');
     handleClose(); // Cerramos el modal
   };
@@ -76,6 +149,49 @@ const CartModal = ({ isOpen, onClose, cart, setCart }) => {
   };
 
   const handleSumar = (item) => {
+    // MAGIA: Auto-upgrade desde adentro del carrito
+    if (item.nombre.toLowerCase().includes('media docena') && item.variantes) {
+      const varianteDocena = item.variantes.find(v => 
+        v.nombre.toLowerCase().includes('docena') && !v.nombre.toLowerCase().includes('media')
+      );
+
+      if (varianteDocena) {
+        setCart((prevCart) => {
+          // 1. Sacamos la media docena que el cliente está intentando sumar
+          const carritoSinMedia = prevCart.filter(c => c.id !== item.id);
+          
+          // 2. Reconstruimos los datos para armar la "Docena"
+          const idBase = item.id.toString().split('-')[0];
+          const nombreBase = item.nombre.split(' (')[0];
+          const idDocena = `${idBase}-${varianteDocena.nombre}`;
+
+          // 3. Nos fijamos si, por casualidad, el cliente YA tenía otra Docena en el carrito
+          const yaTeniaDocena = carritoSinMedia.find(c => c.id === idDocena);
+
+          if (yaTeniaDocena) {
+            // Si ya la tenía, le sumamos 1 cantidad a esa docena existente
+            return carritoSinMedia.map(c => 
+              c.id === idDocena ? { ...c, quantity: c.quantity + 1 } : c
+            );
+          } else {
+            // Si no la tenía, creamos el producto "Docena" nuevo y lo metemos al carrito
+            const productoDocena = {
+              ...item,
+              id: idDocena,
+              nombre: `${nombreBase} (${varianteDocena.nombre})`,
+              precio: varianteDocena.precio,
+              quantity: 1, // Es 1 Docena
+              unidad: 'unid.',
+              incremento: 1
+            };
+            return [...carritoSinMedia, productoDocena];
+          }
+        });
+        return; // Cortamos la función acá para que no haga la suma normal
+      }
+    }
+
+    // Comportamiento normal para sumar papas, tomates o docenas normales
     setCart((prevCart) => prevCart.map(c => {
       if (c.id === item.id) {
         const nuevaCantidad = parseFloat((c.quantity + c.incremento).toFixed(2));
@@ -128,9 +244,10 @@ const CartModal = ({ isOpen, onClose, cart, setCart }) => {
         {/* CONTENIDO DEL MODAL (Depende del paso) */}
         {!pasoConfirmacion ? (
           /* ========================================================= */
-          /* PASO 1: CARRITO NORMAL (Lista de productos y formulario)  */
+          /* PASO 1: CARRITO COMPACTO (Productos + Formulario)         */
           /* ========================================================= */
           <>
+            {/* CONTENEDOR SCROLLEABLE PRINCIPAL */}
             <div className="p-5 overflow-y-auto flex-1">
               {cart.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10">
@@ -138,61 +255,93 @@ const CartModal = ({ isOpen, onClose, cart, setCart }) => {
                   <p className="text-gray-500 dark:text-gray-400 font-medium">Tu carrito está vacío.</p>
                 </div>
               ) : (
-                <ul className="space-y-4">
-                  {cart.map((item) => (
-                    <li key={item.id} className="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b border-gray-100 dark:border-gray-700/50 pb-4 last:border-0 last:pb-0 gap-3">
-                      <div className="flex-1">
-                        <p className="font-bold text-gray-800 dark:text-gray-200">{item.nombre}</p>
-                        <div className="flex items-center gap-3 mt-2">
-                          <div className="flex items-center bg-gray-100 dark:bg-gray-900 rounded-lg p-1 border border-gray-200 dark:border-gray-600">
-                            <button onClick={() => handleRestar(item)} className="w-7 h-7 flex items-center justify-center bg-white dark:bg-gray-700 rounded text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 shadow-sm font-bold">-</button>
-                            <span className="w-12 text-center text-sm font-bold text-gray-800 dark:text-gray-100">{item.quantity}</span>
-                            <button onClick={() => handleSumar(item)} className="w-7 h-7 flex items-center justify-center bg-white dark:bg-gray-700 rounded text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 shadow-sm font-bold">+</button>
-                          </div>
-                          <span className="text-sm text-gray-500 dark:text-gray-400 font-medium">{item.unidad}</span>
+                <div className="flex flex-col gap-6">
+                  
+                  {/* 1. LISTA DE PRODUCTOS COMPACTA */}
+                  <ul className="flex flex-col">
+                    {cart.map((item) => (
+                      <li key={item.id} className="py-2.5 border-b border-gray-200 dark:border-gray-700/70 last:border-0 last:pb-0">
+                        {/* FILA SUPERIOR: Nombre y botón de eliminar */}
+                        <div className="flex justify-between items-start mb-1">
+                          <h4 className="font-bold text-gray-800 dark:text-gray-100 text-[15px] leading-tight pr-4">
+                            {item.nombre}
+                          </h4>
+                          <button onClick={() => removeFromCart(item.id)} className="text-gray-400 hover:text-red-500 dark:text-gray-500 dark:hover:text-red-400 transition-colors p-1 -mr-1 -mt-1" title="Eliminar producto">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                          </button>
                         </div>
+
+                        {/* FILA INFERIOR: Controles de cantidad y Precio */}
+                        <div className="flex justify-between items-end">
+                          <div className="flex items-center gap-3">
+                            <div className="flex items-center bg-gray-100 dark:bg-gray-800/80 rounded-lg p-1 border border-gray-200 dark:border-gray-700">
+                              <button onClick={() => handleRestar(item)} className="w-7 h-7 flex items-center justify-center bg-white dark:bg-gray-700 rounded text-gray-800 dark:text-gray-200 shadow-sm font-bold text-lg leading-none active:scale-95 transition-transform">-</button>
+                              <span className="w-10 text-center text-sm font-bold text-gray-800 dark:text-gray-100">{item.quantity}</span>
+                              <button onClick={() => handleSumar(item)} className="w-7 h-7 flex items-center justify-center bg-white dark:bg-gray-700 rounded text-gray-800 dark:text-gray-200 shadow-sm font-bold text-lg leading-none active:scale-95 transition-transform">+</button>
+                            </div>
+                            <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{item.unidad}</span>
+                          </div>
+                          <span className="font-bold text-green-600 dark:text-green-400 text-lg">${(item.precio * item.quantity).toFixed(2)}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* 2. FORMULARIO DENTRO DEL SCROLL */}
+                  <div className="flex flex-col gap-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    
+                    <div className="bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300 p-3 rounded-xl text-sm text-center border border-green-200 dark:border-green-800/50 flex flex-col gap-1">
+                      <span>💡 ¡Llevando más de $12.000 y pagando en <strong>Efectivo</strong> tenés un <strong>10% de descuento</strong>!</span>
+                      <span className="text-xs opacity-80 font-medium">*(El descuento no aplica a productos que ya se encuentran en oferta, como Maples).*</span>
+                    </div>
+
+                    {/* NUEVO: Cartel de Horarios */}
+                    <div className="bg-blue-50 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 p-3 rounded-xl text-sm text-center border border-blue-200 dark:border-blue-800/50">
+                      🕒 <strong>Horarios de atención:</strong> 09:30 a 13:00 y 17:00 a 20:30. <br className="hidden sm:block" />
+                      <span className="opacity-80 text-xs">Los pedidos fuera de horario se preparan al abrir.</span>
+                    </div>
+                    
+                    <div className="flex flex-col gap-3">
+                      <input type="text" name="nombre" placeholder="👤 Tu Nombre" value={cliente.nombre} onChange={handleInputChange} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+                      
+                      <div className="flex gap-2 bg-gray-200/50 dark:bg-gray-900/50 p-1 rounded-xl border border-gray-200 dark:border-gray-700/50">
+                        <button type="button" onClick={() => setTipoEntrega('Envio')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${tipoEntrega === 'Envio' ? 'bg-white dark:bg-gray-700 shadow-sm text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}>🚚 Envío</button>
+                        <button type="button" onClick={() => setTipoEntrega('Retiro')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${tipoEntrega === 'Retiro' ? 'bg-white dark:bg-gray-700 shadow-sm text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}>🏬 Retiro</button>
                       </div>
-                      <div className="flex items-center justify-between sm:justify-end gap-4 mt-2 sm:mt-0">
-                        <span className="font-bold text-lg text-green-600 dark:text-green-400">${(item.precio * item.quantity).toFixed(2)}</span>
-                        <button onClick={() => removeFromCart(item.id)} className="flex items-center justify-center w-9 h-9 bg-red-50 hover:bg-red-100 dark:bg-red-900/30 dark:hover:bg-red-900/50 text-red-500 rounded-lg transition-colors shadow-sm" title="Eliminar producto">
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+
+                      {tipoEntrega === 'Envio' && (
+                        <input type="text" name="direccion" placeholder="📍 Dirección de envío (Ej: San Martín 123)" value={cliente.direccion} onChange={handleInputChange} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 animate-fade-in-up" />
+                      )}
+
+                      <select value={metodoPago} onChange={(e) => setMetodoPago(e.target.value)} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 cursor-pointer font-medium mt-1">
+                        <option value="Efectivo">💵 Pago en Efectivo</option>
+                        <option value="Mercado Pago">📱 Mercado Pago</option>
+                        <option value="Transferencia">🏦 Transferencia Bancaria</option>
+                        <option value="Débito / Crédito">💳 Débito / Crédito</option>
+                      </select>
+                    </div>
+                  </div>
+
+                </div>
               )}
             </div>
 
+            {/* 3. PIE DEL MODAL (FIJO ABAJO) */}
             {cart.length > 0 && (
-              <div className="p-5 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 flex flex-col gap-4">
-                <div className="bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300 p-3 rounded-xl text-sm text-center border border-green-200 dark:border-green-800/50">
-                  💡 ¡Llevando más de $12.000 y pagando en <strong>Efectivo</strong> tenés un <strong>10% de descuento</strong>!
-                </div>
-                <div className="flex flex-col gap-3">
-                  <input type="text" name="nombre" placeholder="👤 Tu Nombre" value={cliente.nombre} onChange={handleInputChange} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
-                  <input type="text" name="direccion" placeholder="📍 Dirección de envío (Ej: San Martín 123)" value={cliente.direccion} onChange={handleInputChange} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
-                  <select value={metodoPago} onChange={(e) => setMetodoPago(e.target.value)} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 cursor-pointer font-medium">
-                    <option value="Efectivo">💵 Pago en Efectivo</option>
-                    <option value="Mercado Pago">📱 Mercado Pago</option>
-                    <option value="Transferencia">🏦 Transferencia Bancaria</option>
-                    <option value="Débito / Crédito">💳 Débito / Crédito</option>
-                  </select>
-                </div>
-                <div className="mt-2 flex flex-col gap-1">
+              <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/80 flex flex-col gap-3">
+                <div className="flex flex-col gap-1">
                   {aplicaDescuento ? (
                     <>
-                      <div className="flex justify-between items-center text-gray-500 dark:text-gray-400"><span>Subtotal:</span><span className="line-through">${subtotal.toFixed(2)}</span></div>
-                      <div className="flex justify-between items-center text-green-600 dark:text-green-400 font-medium"><span>Descuento (10%):</span><span>-${montoDescuento.toFixed(2)}</span></div>
+                      <div className="flex justify-between items-center text-gray-500 dark:text-gray-400 text-sm"><span>Subtotal:</span><span className="line-through">${subtotal.toFixed(2)}</span></div>
+                      <div className="flex justify-between items-center text-green-600 dark:text-green-400 font-medium text-sm"><span>Descuento (10%):</span><span>-${montoDescuento.toFixed(2)}</span></div>
                     </>
                   ) : null}
                   <div className="flex justify-between items-center mt-1">
-                    <span className="text-lg font-bold text-gray-700 dark:text-gray-300">Total a pagar:</span>
-                    <span className="text-3xl font-black text-green-600 dark:text-green-400">${totalFinal.toFixed(2)}</span>
+                    <span className="text-base font-bold text-gray-700 dark:text-gray-300">Total a pagar:</span>
+                    <span className="text-2xl font-black text-green-600 dark:text-green-400">${totalFinal.toFixed(2)}</span>
                   </div>
                 </div>
                 
-                {/* BOTÓN QUE AHORA LLEVA AL PASO 2 */}
                 <button 
                   onClick={handleAvanzarConfirmacion}
                   className="w-full bg-green-600 hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 text-lg"
@@ -222,6 +371,25 @@ const CartModal = ({ isOpen, onClose, cart, setCart }) => {
             </div>
 
             <div className="p-5 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800 flex flex-col gap-3">
+              
+              {/* NUEVO: SELECTOR DE SUCURSAL / CONTACTO */}
+              <div className="flex flex-col gap-1.5 mb-1">
+                <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                  ¿Quien te está atendiendo ahora?
+                </label>
+                <select 
+                  value={contactoSeleccionado} 
+                  onChange={(e) => setContactoSeleccionado(e.target.value)}
+                  className="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 cursor-pointer font-medium shadow-sm transition-all"
+                >
+                  {sucursales.map(suc => (
+                    <option key={suc.id} value={suc.numero}>
+                      {suc.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <button 
                 onClick={handleCheckoutWhatsAppFinal}
                 className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 text-lg"

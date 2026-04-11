@@ -2,10 +2,15 @@ import React, { useState, useEffect } from 'react';
 import Papa from 'papaparse';
 import ProductCard from './components/ProductCard';
 import CartModal from './components/CartModal';
-import logoJuanita from './assets/fruyverJuanita.jpg';
+import logoJuanita from './assets/logosinfondo.png';
 
 function App() {
+  
   const [products, setProducts] = useState([]);
+
+  // NUEVO ESTADO: Guarda los empleados del Excel
+  const [empleadosData, setEmpleadosData] = useState([]);
+
   // LÓGICA NUEVA: Al entrar a la página, se fija si había un carrito guardado en la memoria
   const [cart, setCart] = useState(() => {
     try {
@@ -19,8 +24,38 @@ function App() {
   const [categoriaActiva, setCategoriaActiva] = useState('Todas');
   const [ordenActivo, setOrdenActivo] = useState('defecto');
   
-  // NUEVO ESTADO: Guarda el texto de búsqueda
+  // NUEVO ESTADO: Guarda el texto de búsqueda y sugerencias
   const [busqueda, setBusqueda] = useState('');
+  const [sugerencias, setSugerencias] = useState([]);
+  const [mostrarSugerencias, setMostrarSugerencias] = useState(false);
+
+  // NUEVA FUNCIÓN: Maneja lo que el usuario escribe en tiempo real
+  const manejarBusqueda = (e) => {
+    const valor = e.target.value;
+    setBusqueda(valor);
+
+    if (valor.trim() === '') {
+      setMostrarSugerencias(false);
+      setSugerencias([]);
+      return;
+    }
+
+    const termino = valor.toLowerCase();
+    // Buscamos sugerencias usando el "Empieza con inteligente"
+    const filtrados = products.filter(producto => {
+      const palabras = (producto.nombre || "").toLowerCase().split(' ');
+      return palabras.some(palabra => palabra.startsWith(termino));
+    });
+
+    setSugerencias(filtrados.slice(0, 5)); // Mostramos máximo 5 sugerencias
+    setMostrarSugerencias(true);
+  };
+
+  // NUEVA FUNCIÓN: Cuando hace clic en una sugerencia
+  const seleccionarSugerencia = (producto) => {
+    setBusqueda(producto.nombre);
+    setMostrarSugerencias(false);
+  };
   
   const [toast, setToast] = useState({ show: false, message: '' });
   const [loading, setLoading] = useState(true);
@@ -31,6 +66,8 @@ function App() {
 
   // REEMPLAZAR CON TU LINK DE GOOGLE SHEETS
   const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHn6Kjv6Eyrw-ILe0OEb3-u71vFTuDbI3F9cDbBahZdCz1C7B3zy_L9WNThmd_xHzJKuAxOJTmNRxQ/pub?output=csv";
+
+  const SHEET_EMPLEADOS_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHn6Kjv6Eyrw-ILe0OEb3-u71vFTuDbI3F9cDbBahZdCz1C7B3zy_L9WNThmd_xHzJKuAxOJTmNRxQ/pub?output=csv";
 
   // LÓGICA NUEVA: Cada vez que el estado 'cart' cambia, lo guardamos en el localStorage
   useEffect(() => {
@@ -44,12 +81,29 @@ function App() {
         header: true,
         complete: (results) => {
           const cleanData = results.data
-            .map(item => ({
-              ...item,
-              id: parseInt(item.id),
-              precio: parseFloat(item.precio),
-              incremento: parseFloat(item.incremento)
-            }))
+            .map(item => {
+              // 1. Lógica para procesar las variantes si existen
+              let variantes = null;
+              if (item.variantes && item.variantes.trim() !== '') {
+                variantes = item.variantes.split(',').map(v => {
+                  const parts = v.split(':');
+                  if (parts.length === 2) {
+                    return { nombre: parts[0].trim(), precio: parseFloat(parts[1].trim()) };
+                  }
+                  return null;
+                }).filter(v => v !== null && !isNaN(v.precio));
+                if (variantes.length === 0) variantes = null;
+              }
+
+              // 2. Retornamos el producto armado
+              return {
+                ...item,
+                id: parseInt(item.id),
+                precio: parseFloat(item.precio) || 0,
+                incremento: parseFloat(item.incremento) || 1,
+                variantes: variantes
+              };
+            })
             // Filtramos los que no tienen nombre o no están disponibles (si usaste esa función)
             .filter(item => item.nombre && item.disponible && item.disponible.toLowerCase() === 'si');
           setProducts(cleanData);
@@ -57,7 +111,22 @@ function App() {
         },
       });
     };
+
+      // 2. NUEVO: Traer Empleados
+      const fetchEmpleados = () => {
+        Papa.parse(SHEET_EMPLEADOS_URL, {
+          download: true,
+          header: true,
+          complete: (results) => {
+          // Limpiamos los datos por si hay filas vacías en el Excel
+          const cleanEmpleados = results.data.filter(emp => emp.nombre && emp.numero);
+          setEmpleadosData(cleanEmpleados);
+        },
+      })
+    }
+
     fetchProducts();
+    fetchEmpleados();
   }, []);
 
   useEffect(() => {
@@ -69,8 +138,57 @@ function App() {
   }, [darkMode]);
 
   const handleAddToCart = (producto, cantidad) => {
+    // 1. Verificamos si el producto exacto ya está en el carrito
+    const existingProduct = cart.find((item) => item.id === producto.id);
+
+    // --- INICIO MAGIA MEDIA DOCENA ---
+    // 2. Si ya tiene una media docena y está intentando agregar otra
+    if (existingProduct && producto.nombre.toLowerCase().includes('media docena')) {
+      // Buscamos si el verdulero cargó la variante "Docena" entera en el excel
+      const varianteDocena = producto.variantes?.find(v => 
+        v.nombre.toLowerCase().includes('docena') && !v.nombre.toLowerCase().includes('media')
+      );
+
+      if (varianteDocena) {
+        setCart((prevCart) => {
+          // A. Borramos la media docena vieja del carrito
+          const carritoSinMedia = prevCart.filter(item => item.id !== producto.id);
+          
+          // B. Fabricamos el producto "Docena"
+          const idBase = producto.id.toString().split('-')[0]; // Sacamos el ID original
+          const nombreBase = producto.nombre.split(' (')[0]; // Le sacamos el texto "(Media docena)"
+
+          const productoDocena = {
+            ...producto,
+            id: `${idBase}-${varianteDocena.nombre}`,
+            nombre: `${nombreBase} (${varianteDocena.nombre})`,
+            precio: varianteDocena.precio,
+            quantity: 1, // Pasamos a tener 1 docena
+            unidad: 'unid.',
+            incremento: 1
+          };
+
+          // C. Por si casualidad ya había OTRA docena en el carrito, le sumamos 1
+          const yaTeniaDocena = carritoSinMedia.find(item => item.id === productoDocena.id);
+          if (yaTeniaDocena) {
+            return carritoSinMedia.map(item =>
+              item.id === productoDocena.id ? { ...item, quantity: item.quantity + 1 } : item
+            );
+          }
+
+          return [...carritoSinMedia, productoDocena];
+        });
+
+        // Mostramos un cartelito especial avisando del ahorro
+        setToast({ show: true, message: `✨ Juntamos tus 2 Medias Docenas en 1 Docena para que ahorres.` });
+        setTimeout(() => { setToast({ show: false, message: '' }); }, 4500);
+        return; // Cortamos la función acá para que no haga el proceso normal
+      }
+    }
+    // --- FIN MAGIA MEDIA DOCENA ---
+
+    // 3. Comportamiento normal para el resto de productos (Papas, tomates, etc)
     setCart((prevCart) => {
-      const existingProduct = prevCart.find((item) => item.id === producto.id);
       if (existingProduct) {
         return prevCart.map((item) =>
           item.id === producto.id 
@@ -80,18 +198,26 @@ function App() {
       }
       return [...prevCart, { ...producto, quantity: cantidad }];
     });
-    setToast({ show: true, message: `✅ Agregaste ${cantidad} ${producto.unidad} de ${producto.nombre}` });
+    
+    setToast({ show: true, message: `✅ Agregaste ${cantidad} de ${producto.nombre}` });
     setTimeout(() => { setToast({ show: false, message: '' }); }, 3000);
   };
 
   const cartItemsCount = cart.length;
   const categorias = ['Todas', ...new Set(products.map(producto => producto.categoria))];
   
-  // LÓGICA ACTUALIZADA: Filtra por categoría Y TAMBIÉN por la búsqueda
+ // LÓGICA ACTUALIZADA: Filtra por categoría Y TAMBIÉN por la búsqueda inteligente (Multipalabra)
   let productosProcesados = products.filter(producto => {
     const coincideCategoria = categoriaActiva === 'Todas' ? true : producto.categoria === categoriaActiva;
-    // Comprueba si el nombre incluye lo que el usuario escribió (todo en minúsculas para que no haya problemas)
-    const coincideBusqueda = (producto.nombre || "").toLowerCase().includes(busqueda.toLowerCase());
+    
+    const termino = busqueda.toLowerCase().trim();
+    const nombreCompleto = (producto.nombre || "").toLowerCase();
+
+    // NUEVA MAGIA: Se fija si TODO el nombre empieza con la búsqueda (Ideal para cuando tocan la sugerencia)
+    // O si ALGUNA palabra suelta empieza con la búsqueda (Ideal para buscar "verde" y encontrar "manzana verde")
+    const coincideBusqueda = termino === '' 
+      ? true 
+      : nombreCompleto.startsWith(termino) || nombreCompleto.split(' ').some(palabra => palabra.startsWith(termino));
     
     return coincideCategoria && coincideBusqueda;
   });
@@ -114,10 +240,17 @@ function App() {
             <img 
               src={logoJuanita} 
               alt="Logo Juanita" 
-              className="w-16 h-16 md:w-20 md:h-20 object-cover rounded-full shadow-md border-2 border-green-200 dark:border-green-800" 
+              className="w-20 h-20 md:w-25 md:h-25 object-cover rounded-full  border-green-200 dark:border-green-800" 
             />
           </h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-2">Elegí tus productos y hacé el pedido directo</p>
+          <p className="text-gray-500 dark:text-gray-400 mt-2">LO MEJOR DE FRUTAS Y VERDURAS EN UN SOLO LUGAR</p>
+
+          {/* NUEVO: Pastilla de horarios */}
+          <div className="mt-3 flex items-center justify-center md:justify-start gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 bg-white/60 dark:bg-gray-800/60 w-fit md:mx-0 mx-auto px-4 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+            <span>🕒</span>
+            <span>Horarios de Atención: 09:30 a 13:00 y 17:00 a 20:30</span>
+          </div>
+
         </div>
         
         <div className="flex items-center gap-4">
@@ -153,17 +286,36 @@ function App() {
           <div className="max-w-6xl mx-auto mb-8 flex flex-col gap-4">
             
             {/* NUEVO: Barra de Búsqueda */}
-            <div className="relative">
-              <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500 dark:text-gray-400 text-xl">
+            {/* NUEVO: Barra de Búsqueda Predictiva */}
+            <div className="relative w-full z-40">
+              <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500 dark:text-gray-400 text-xl pointer-events-none">
                 🔍
               </span>
               <input
                 type="text"
                 placeholder="Buscar productos (ej: banana, tomate...)"
                 value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
+                onChange={manejarBusqueda}
+                onFocus={() => busqueda.trim() !== '' && setMostrarSugerencias(true)}
+                onBlur={() => setTimeout(() => setMostrarSugerencias(false), 200)} // Retraso vital para que funcione el clic
                 className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-800 dark:text-gray-100 font-medium rounded-xl py-3 pl-12 pr-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 transition-shadow"
               />
+              
+              {/* Ventana flotante de sugerencias */}
+              {mostrarSugerencias && sugerencias.length > 0 && (
+                <ul className="absolute z-50 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xl rounded-xl mt-2 overflow-hidden">
+                  {sugerencias.map((producto) => (
+                    <li
+                      key={producto.id}
+                      onMouseDown={() => seleccionarSugerencia(producto)}
+                      className="px-4 py-3 hover:bg-green-50 dark:hover:bg-green-900/40 cursor-pointer border-b border-gray-100 dark:border-gray-700/50 last:border-0 flex justify-between items-center transition-colors"
+                    >
+                      <span className="font-semibold text-gray-700 dark:text-gray-200">{producto.nombre}</span>
+                      <span className="text-sm text-green-600 dark:text-green-400 font-bold">${producto.precio}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             {/* Filtros y Ordenamiento */}
@@ -241,7 +393,7 @@ function App() {
         )}
       </button>
 
-      <CartModal isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} setCart={setCart} />
+      <CartModal isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} setCart={setCart} empleadosData={empleadosData} />
 
       {/* Toast */}
       {toast.show && (

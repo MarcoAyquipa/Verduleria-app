@@ -52,7 +52,7 @@ const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
     if (isOpen) {
       setContactoSeleccionado(obtenerEmpleadoPorHora(sucursales));
     }
-  }, [isOpen, sucursales]); // Escucha la variable isOpen
+  }, [isOpen, sucursales]); // Escucha la variable isOpen, si queremos que se pueda seleccionar cualquier empleado borrar sucursales y dejar([isOpen])
 
   // Cuando el modal se cierra, nos aseguramos de volver al paso 1 para la próxima vez
   const handleClose = () => {
@@ -213,7 +213,7 @@ const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
 
   return (
     <div className="fixed inset-0 bg-black/80 z-50 flex justify-center items-center p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh] border border-gray-200 dark:border-gray-700 transition-all duration-300">
+      <div className="bg-white dark:bg-[#363A40] rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh] border border-gray-200 dark:border-gray-700 transition-all duration-300">
         
         {/* ENCABEZADO DINÁMICO */}
         <div className="p-5 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900/50">
@@ -222,7 +222,7 @@ const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
             {pasoConfirmacion && (
               <button 
                 onClick={() => setPasoConfirmacion(false)}
-                className="text-gray-500 hover:text-green-600 dark:hover:text-green-400 transition-colors p-1"
+                className="text-gray-500 hover:text-juanita-verde dark:hover:text-juanita-verde transition-colors p-1"
                 title="Volver a editar el carrito"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -256,9 +256,20 @@ const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
                 </div>
               ) : (
                 <div className="flex flex-col gap-6">
-                  
                   {/* 1. LISTA DE PRODUCTOS COMPACTA */}
                   <ul className="flex flex-col">
+
+                    {/* NUEVO: Encabezado de la lista con botón Vaciar */}
+                    <div className="flex justify-between items-end border-b border-gray-200 dark:border-gray-700 pb-2 mb-3">
+                      <span className="text-sm font-bold text-gray-500 dark:text-gray-400">Detalle de tu pedido</span>
+                      <button 
+                        onClick={() => setCart([])} 
+                        className="text-sm text-juanita-rojo hover:brightness-110 font-bold transition-colors flex items-center gap-1"
+                      >
+                        Vaciar carrito🗑️
+                      </button>
+                    </div>
+
                     {cart.map((item) => (
                       <li key={item.id} className="py-2.5 border-b border-gray-200 dark:border-gray-700/70 last:border-0 last:pb-0">
                         {/* FILA SUPERIOR: Nombre y botón de eliminar */}
@@ -266,7 +277,7 @@ const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
                           <h4 className="font-bold text-gray-800 dark:text-gray-100 text-[15px] leading-tight pr-4">
                             {item.nombre}
                           </h4>
-                          <button onClick={() => removeFromCart(item.id)} className="text-gray-400 hover:text-red-500 dark:text-gray-500 dark:hover:text-red-400 transition-colors p-1 -mr-1 -mt-1" title="Eliminar producto">
+                          <button onClick={() => removeFromCart(item.id)} className="text-juanita-rojo hover:brightness-110 transition-colors p-1 -mr-1 -mt-1" title="Eliminar producto">
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                           </button>
                         </div>
@@ -281,7 +292,7 @@ const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
                             </div>
                             <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{item.unidad}</span>
                           </div>
-                          <span className="font-bold text-green-600 dark:text-green-400 text-lg">${(item.precio * item.quantity).toFixed(2)}</span>
+                          <span className="font-bold text-juanita-verde text-lg">${(item.precio * item.quantity).toFixed(2)}</span>
                         </div>
                       </li>
                     ))}
@@ -290,7 +301,7 @@ const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
                   {/* 2. FORMULARIO DENTRO DEL SCROLL */}
                   <div className="flex flex-col gap-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                     
-                    <div className="bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300 p-3 rounded-xl text-sm text-center border border-green-200 dark:border-green-800/50 flex flex-col gap-1">
+                    <div className="bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-300 border border-juanita-rojo shadow-inner p-3 rounded-xl text-sm text-center flex flex-col gap-1">
                       <span>💡 ¡Llevando más de $12.000 y pagando en <strong>Efectivo</strong> tenés un <strong>10% de descuento</strong>!</span>
                       <span className="text-xs opacity-80 font-medium">*(El descuento no aplica a productos que ya se encuentran en oferta, como Maples).*</span>
                     </div>
@@ -302,18 +313,18 @@ const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
                     </div>
                     
                     <div className="flex flex-col gap-3">
-                      <input type="text" name="nombre" placeholder="👤 Tu Nombre" value={cliente.nombre} onChange={handleInputChange} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+                      <input type="text" name="nombre" placeholder="👤 Tu Nombre" value={cliente.nombre} onChange={handleInputChange} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-juanita-verde" />
                       
                       <div className="flex gap-2 bg-gray-200/50 dark:bg-gray-900/50 p-1 rounded-xl border border-gray-200 dark:border-gray-700/50">
-                        <button type="button" onClick={() => setTipoEntrega('Envio')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${tipoEntrega === 'Envio' ? 'bg-white dark:bg-gray-700 shadow-sm text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}>🚚 Envío</button>
-                        <button type="button" onClick={() => setTipoEntrega('Retiro')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${tipoEntrega === 'Retiro' ? 'bg-white dark:bg-gray-700 shadow-sm text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}>🏬 Retiro</button>
+                        <button type="button" onClick={() => setTipoEntrega('Envio')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${tipoEntrega === 'Envio' ? 'bg-white dark:bg-gray-700 shadow-sm text-juanita-verde' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}>🚚 Envío</button>
+                        <button type="button" onClick={() => setTipoEntrega('Retiro')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${tipoEntrega === 'Retiro' ? 'bg-white dark:bg-gray-700 shadow-sm text-juanita-verde' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}>🏬 Retiro</button>
                       </div>
 
                       {tipoEntrega === 'Envio' && (
-                        <input type="text" name="direccion" placeholder="📍 Dirección de envío (Ej: San Martín 123)" value={cliente.direccion} onChange={handleInputChange} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 animate-fade-in-up" />
+                        <input type="text" name="direccion" placeholder="📍 Dirección de envío (Ej: San Martín 123)" value={cliente.direccion} onChange={handleInputChange} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-juanita-verde animate-fade-in-up" />
                       )}
 
-                      <select value={metodoPago} onChange={(e) => setMetodoPago(e.target.value)} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 cursor-pointer font-medium mt-1">
+                      <select value={metodoPago} onChange={(e) => setMetodoPago(e.target.value)} className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-juanita-verde cursor-pointer font-medium mt-1">
                         <option value="Efectivo">💵 Pago en Efectivo</option>
                         <option value="Mercado Pago">📱 Mercado Pago</option>
                         <option value="Transferencia">🏦 Transferencia Bancaria</option>
@@ -328,26 +339,35 @@ const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
 
             {/* 3. PIE DEL MODAL (FIJO ABAJO) */}
             {cart.length > 0 && (
-              <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/80 flex flex-col gap-3">
+              <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-juanita-ladrillo dark:bg-juanita-ladrillo/90 flex flex-col gap-3 shadow-[0_-5px_15px_-5px_rgba(0,0,0,0.1)]">
                 <div className="flex flex-col gap-1">
                   {aplicaDescuento ? (
                     <>
-                      <div className="flex justify-between items-center text-gray-500 dark:text-gray-400 text-sm"><span>Subtotal:</span><span className="line-through">${subtotal.toFixed(2)}</span></div>
-                      <div className="flex justify-between items-center text-green-600 dark:text-green-400 font-medium text-sm"><span>Descuento (10%):</span><span>-${montoDescuento.toFixed(2)}</span></div>
+                      <div className="flex justify-between items-center text-white font-bold text-sm"><span>Subtotal:</span><span className="line-through">${subtotal.toFixed(2)}</span></div>
+                      <div className="flex justify-between items-center text-juanita-verde font-medium text-sm"><span>Descuento (10%):</span><span>-${montoDescuento.toFixed(2)}</span></div>
                     </>
                   ) : null}
                   <div className="flex justify-between items-center mt-1">
-                    <span className="text-base font-bold text-gray-700 dark:text-gray-300">Total a pagar:</span>
-                    <span className="text-2xl font-black text-green-600 dark:text-green-400">${totalFinal.toFixed(2)}</span>
+                    <span className="text-base font-bold text-white font-bold">Total a pagar:</span>
+                    <span className="text-2xl font-black text-juanita-verde">${totalFinal.toFixed(2)}</span>
                   </div>
                 </div>
                 
                 <button 
                   onClick={handleAvanzarConfirmacion}
-                  className="w-full bg-green-600 hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 text-lg"
+                  className="w-full bg-juanita-verde hover:brightness-95 text-gray-900 font-bold py-3.5 px-4 rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 text-lg"
                 >
                   Continuar
                 </button>
+
+                {/* NUEVO BOTÓN: Seguir Comprando */}
+                <button 
+                  onClick={handleClose}
+                  className="w-full bg-transparent hover:bg-white/10 dark:hover:bg-black/10 text-white font-semibold py-2.5 px-4 rounded-xl border border-white/30 hover:border-white/60 transition-colors flex items-center justify-center text-sm"
+                >
+                  Seguir comprando
+                </button>
+              
               </div>
             )}
           </>
@@ -374,13 +394,13 @@ const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
               
               {/* NUEVO: SELECTOR DE SUCURSAL / CONTACTO */}
               <div className="flex flex-col gap-1.5 mb-1">
-                <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                <label className="text-sm font-semibold text-white font-bold">
                   ¿Quien te está atendiendo ahora?
                 </label>
                 <select 
                   value={contactoSeleccionado} 
                   onChange={(e) => setContactoSeleccionado(e.target.value)}
-                  className="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 cursor-pointer font-medium shadow-sm transition-all"
+                  className="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-juanita-verde cursor-pointer font-medium shadow-sm transition-all"
                 >
                   {sucursales.map(suc => (
                     <option key={suc.id} value={suc.numero}>
@@ -400,7 +420,7 @@ const CartModal = ({ isOpen, onClose, cart, setCart,empleadosData }) => {
               
               <button 
                 onClick={() => setPasoConfirmacion(false)}
-                className="w-full bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-semibold py-3 px-4 rounded-xl border border-gray-300 dark:border-gray-600 transition-colors flex items-center justify-center text-sm"
+                className="w-full bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold py-3 px-4 rounded-xl border border-gray-300 dark:border-gray-600 transition-colors flex items-center justify-center text-sm"
               >
                 Volver y editar pedido
               </button>

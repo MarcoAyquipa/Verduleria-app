@@ -1,5 +1,6 @@
 /* 1. Importación base de Tailwind v4 */
 @import "tailwindcss";
+@config "../tailwind.config.js";
 
 /* 2. Configuración para que el modo oscuro funcione con nuestro botón (clase .dark) */
 @custom-variant dark (&:where(.dark, .dark *));

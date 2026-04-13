@@ -67,7 +67,7 @@ function App() {
   // REEMPLAZAR CON TU LINK DE GOOGLE SHEETS
   const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHn6Kjv6Eyrw-ILe0OEb3-u71vFTuDbI3F9cDbBahZdCz1C7B3zy_L9WNThmd_xHzJKuAxOJTmNRxQ/pub?output=csv";
 
-  const SHEET_EMPLEADOS_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHn6Kjv6Eyrw-ILe0OEb3-u71vFTuDbI3F9cDbBahZdCz1C7B3zy_L9WNThmd_xHzJKuAxOJTmNRxQ/pub?output=csv";
+  const SHEET_EMPLEADOS_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS2ytw-dQHQStZXiaJxM0iqsxoVir-Dbdr_ljl2k7zsgGNNWY7q02JZ6ZYJ6PECr-djdGQD0QdmE9s-/pub?output=csv";
 
   // LÓGICA NUEVA: Cada vez que el estado 'cart' cambia, lo guardamos en el localStorage
   useEffect(() => {
@@ -231,16 +231,16 @@ function App() {
   });
 
   return (
-    <div className="min-h-screen bg-gray-200 dark:bg-gray-900 transition-colors duration-300 p-6 relative pb-24">
+    <div className="min-h-screen bg-juanita-crema dark:bg-juanita-pizarra transition-colors duration-300 p-6 relative pb-24">
       
       <header className="max-w-6xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
         <div className="text-center md:text-left">
-          <h1 className="text-4xl font-extrabold text-green-700 dark:text-green-500 flex items-center justify-center md:justify-start gap-4">
+          <h1 className="text-3xl font-extrabold text-juanita-verde flex items-center justify-center md:justify-start gap-4">
             Frutas y Verduras Juanita
             <img 
               src={logoJuanita} 
               alt="Logo Juanita" 
-              className="w-20 h-20 md:w-25 md:h-25 object-cover rounded-full  border-green-200 dark:border-green-800" 
+              className="w-20 h-20 md:w-20 md:h-20 object-cover rounded-full  border-green-200 dark:border-green-800" 
             />
           </h1>
           <p className="text-gray-500 dark:text-gray-400 mt-2">LO MEJOR DE FRUTAS Y VERDURAS EN UN SOLO LUGAR</p>
@@ -264,7 +264,7 @@ function App() {
           
           <button 
             onClick={() => setIsCartOpen(true)}
-            className="relative bg-white dark:bg-gray-800 text-green-600 dark:text-green-400 font-bold py-2 px-6 rounded-full shadow-md hover:shadow-lg transition-all items-center gap-2 hidden sm:flex"
+            className="relative bg-white dark:bg-gray-800 text-juanita-verde font-bold py-2 px-6 rounded-full shadow-md hover:shadow-lg transition-all items-center gap-2 hidden sm:flex"
           >
             🛒 Ver Carrito
             {cartItemsCount > 0 && (
@@ -278,7 +278,7 @@ function App() {
 
       {loading ? (
         <div className="flex flex-col items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-juanita-verde"></div>
           <p className="mt-4 text-gray-600 dark:text-gray-400 font-medium animate-pulse">Cargando productos...</p>
         </div>
       ) : (
@@ -298,8 +298,25 @@ function App() {
                 onChange={manejarBusqueda}
                 onFocus={() => busqueda.trim() !== '' && setMostrarSugerencias(true)}
                 onBlur={() => setTimeout(() => setMostrarSugerencias(false), 200)} // Retraso vital para que funcione el clic
-                className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-800 dark:text-gray-100 font-medium rounded-xl py-3 pl-12 pr-4 shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 transition-shadow"
+                className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-800 dark:text-gray-100 font-medium rounded-xl py-3 pl-12 pr-12 shadow-sm focus:outline-none focus:ring-2 focus:ring-juanita-verde transition-shadow"
               />
+              
+              {/* BOTÓN "X" PARA BORRAR BÚSQUEDA */}
+              {busqueda && (
+                <button
+                  onClick={() => {
+                    setBusqueda('');
+                    setSugerencias([]);
+                    setMostrarSugerencias(false);
+                  }}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-juanita-rojo transition-colors"
+                  title="Limpiar búsqueda"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                  </svg>
+                </button>
+              )}
               
               {/* Ventana flotante de sugerencias */}
               {mostrarSugerencias && sugerencias.length > 0 && (
@@ -308,10 +325,10 @@ function App() {
                     <li
                       key={producto.id}
                       onMouseDown={() => seleccionarSugerencia(producto)}
-                      className="px-4 py-3 hover:bg-green-50 dark:hover:bg-green-900/40 cursor-pointer border-b border-gray-100 dark:border-gray-700/50 last:border-0 flex justify-between items-center transition-colors"
+                      className="px-4 py-3 hover:bg-juanita-verde/10 dark:hover:bg-juanita-verde/20 cursor-pointer border-b border-gray-100 dark:border-gray-700/50 last:border-0 flex justify-between items-center transition-colors"
                     >
                       <span className="font-semibold text-gray-700 dark:text-gray-200">{producto.nombre}</span>
-                      <span className="text-sm text-green-600 dark:text-green-400 font-bold">${producto.precio}</span>
+                      <span className="text-sm text-juanita-verde font-bold">${producto.precio}</span>
                     </li>
                   ))}
                 </ul>
@@ -330,7 +347,7 @@ function App() {
                     }}
                     className={`whitespace-nowrap px-5 py-2 rounded-full font-semibold transition-all shadow-sm ${
                       categoriaActiva === cat 
-                        ? 'bg-green-600 text-white' 
+                        ? 'bg-juanita-verde text-gray-900' 
                         : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-green-50 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700'
                     }`}
                   >
@@ -343,7 +360,7 @@ function App() {
                 <select
                   value={ordenActivo}
                   onChange={(e) => setOrdenActivo(e.target.value)}
-                  className="w-full md:w-auto bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-medium rounded-xl p-2.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 cursor-pointer"
+                  className="w-full md:w-auto bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-medium rounded-xl p-2.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-juanita-verde cursor-pointer"
                 >
                   <option value="defecto">Ordenar por...</option>
                   <option value="precio-menor">Menor a Mayor Precio</option>
@@ -369,7 +386,7 @@ function App() {
                 {busqueda && (
                   <button 
                     onClick={() => setBusqueda('')}
-                    className="mt-4 text-green-600 dark:text-green-400 font-bold hover:underline"
+                    className="mt-4 text-juanita-verde font-bold hover:underline"
                   >
                     Ver todos los productos
                   </button>
@@ -383,11 +400,11 @@ function App() {
       {/* Botón Flotante del Carrito */}
       <button
         onClick={() => setIsCartOpen(true)}
-        className="fixed bottom-6 right-6 z-40 bg-green-600 text-white w-16 h-16 rounded-full shadow-2xl flex items-center justify-center hover:bg-green-700 transition-all hover:scale-105 border-2 border-white dark:border-gray-800"
+        className="fixed bottom-6 right-6 z-40 bg-juanita-verde text-gray-900 w-16 h-16 hover:brightness-95 rounded-full shadow-2xl flex items-center justify-center transition-all hover:scale-105 border-2 border-white dark:border-gray-800"
       >
         <span className="text-2xl relative right-0.5">🛒</span>
         {cartItemsCount > 0 && (
-          <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold w-7 h-7 flex items-center justify-center rounded-full border-2 border-white dark:border-gray-900">
+          <span className="absolute -top-2 -right-2 bg-juanita-rojo text-white text-xs font-bold w-7 h-7 flex items-center justify-center rounded-full border-2 border-white dark:border-gray-900">
             {cartItemsCount}
           </span>
         )}

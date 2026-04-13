@@ -59,7 +59,7 @@ const ProductCard = ({ producto, onAddToCart }) => {
     }
   };
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-md border-2 border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col" style={{ contentVisibility: 'auto', containIntrinsicSize: '400px' }} >
+    <div className="bg-white dark:bg-[#363A40] rounded-2xl shadow-md border-2 border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col" style={{ contentVisibility: 'auto', containIntrinsicSize: '400px' }} >
       {/* IMAGEN INTELIGENTE (Detecta si es Link, Archivo Local o Vacío) */}
         {/* CONTENEDOR DE LA IMAGEN (relative para que el cartel flote) */}
         <div className="relative overflow-hidden rounded-t-2xl">
@@ -74,7 +74,7 @@ const ProductCard = ({ producto, onAddToCart }) => {
                   : `/img/${producto.imagen}`
             } 
             alt={`Imagen de ${producto.nombre}`} 
-            className="w-full h-48 object-cover object-center group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-48 object-cover object-center group-hover:scale-105 transition-transform duration-300 dark:brightness-90"
             onError={(e) => {
               e.target.onerror = null; 
               e.target.src = '/img/placeholder.jpg';
@@ -83,7 +83,7 @@ const ProductCard = ({ producto, onAddToCart }) => {
 
           {/* ETIQUETA DE OFERTA (Solo aparece si es Maple) */}
           {esMaple && (
-            <div className="absolute top-3 right-3 bg-red-500 text-white text-xs font-extrabold uppercase tracking-wider py-1 px-3 rounded-full shadow-lg transform rotate-3 border-2 border-white dark:border-gray-800 z-10">
+            <div className="absolute top-3 right-3 bg-juanita-rojo text-white text-xs font-extrabold uppercase tracking-wider py-1 px-3 rounded-full shadow-lg transform rotate-3 border-2 border-white dark:border-gray-800 z-10">
               ¡En Oferta!
             </div>
           )}
@@ -91,12 +91,12 @@ const ProductCard = ({ producto, onAddToCart }) => {
         </div>
       
       <div className="p-5 flex flex-col flex-1">
-        <span className="text-xs font-bold text-green-600 dark:text-green-400 uppercase tracking-wider mb-1">
+        <span className="text-xs font-bold text-juanita-verde uppercase tracking-wider mb-1">
           {producto.categoria}
         </span>
         <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">{producto.nombre}</h3>
         
-        <p className="text-gray-700 dark:text-gray-300 font-semibold text-lg transition-all">
+        <p className="text-juanita-verde font-bold text-2xl transition-all">
           ${precioMostrar} <span className="text-sm font-normal text-gray-500 dark:text-gray-400">/ {unidadMostrar}</span>
         </p>
 
@@ -117,7 +117,7 @@ const ProductCard = ({ producto, onAddToCart }) => {
                   }}
                   className={`flex-1 py-1.5 px-1 text-sm font-bold rounded-lg border-2 transition-all duration-200 ${
                     isSelected 
-                      ? 'bg-green-50 border-green-500 text-green-700 dark:bg-green-900/30 dark:border-green-500 dark:text-green-400 shadow-sm' 
+                      ? 'bg-juanita-verde/10 border-juanita-verde text-juanita-verde dark:bg-juanita-verde/20 dark:text-juanita-verde shadow-sm' 
                       : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:border-gray-600'
                   }`}
                 >
@@ -172,7 +172,7 @@ const ProductCard = ({ producto, onAddToCart }) => {
 
         <button 
           onClick={handleAñadir}
-          className="w-full mt-4 bg-green-600 hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 active:scale-95"
+          className="w-full mt-4 bg-juanita-verde hover:brightness-95 text-gray-900 font-bold py-3 px-4 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 active:scale-95"
         >
           🛒 Añadir
         </button>
